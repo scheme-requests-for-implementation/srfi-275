@@ -31,10 +31,6 @@
 
 (test-end "direct encoding and decoding")
 
-
-
-(test-begin "overlong percent-encoded sequences in decode-string")
-
 (define overlong-strings
   `(["overlong 2-byte encoding of U+0020 (space)"  "a%C0%A0b"]
     ["overlong 3-byte encoding of U+0020 (space)"  "a%E0%80%A0b"]
@@ -46,14 +42,15 @@
     ["non-encoded character where a continuation byte is expected"      "a%F0%9F%98x"]
     ["UTF-8 continuation byte without a leading byte"                   "a%A9"]))
 
-(define run-string-decode
-  (match-lambda
-    [((list desc src))
-     (test-assert desc
-                  (decode-string src char-set:full))]))
+(test-begin "overlong percent-encoded sequences in decode-string")
+
+(define (run-string-decode test-case)
+  (let ([desc (car test-case)]
+        [src (cadr test-case)])
+    (test-assert desc
+                 (decode-string src char-set:full))))
 
 (test-expect-fail 9)
-
 (for-each run-string-decode overlong-strings)
 
 (test-end)
@@ -61,11 +58,12 @@
 (test-begin "overlong percent-encoded sequences in URI string-encoding")
 
 (define (run-string-conversion lab template from-string)
-  (match-lambda
-    [((list desc src))
-     (let ([formatted (format template src)])
-       (test-assert (format "~a parse fails on ~a" lab desc)
-                    (from-string formatted)))]))
+  (lambda (test-case)
+    (let* ([desc (car test-case)]
+           [src (cadr test-case)]
+           [formatted (format template src)])
+      (test-assert (format "~a parse fails on ~a" lab desc)
+                   (from-string formatted)))))
 
 (test-expect-fail 180)
 
@@ -109,17 +107,25 @@
   (define target-escaped (char-set->list cset))
   (define octets-repr
     (map shift-percent-encoding
-         (flatten (map char->u8-list target-escaped))))
+         (fold-left
+          (lambda (prev char)
+            (append (char->u8-list char)
+                    prev))
+          '()
+          target-escaped)))
   (define string-repr
     (string-concatenate
-     (flatten
-      (map (lambda (char)
-             (map percent-encoding->string
-                  (char->u8-list char)))
-           target-escaped))))
-  (define updated (upd ident string-repr))
-  (string=? (sub updated)
-            string-repr))
+     (fold-left
+      (lambda (prev char)
+        (append (map percent-encoding->string
+                     (char->u8-list char))
+                prev))
+      '()
+      target-escaped)))
+  (define updated
+    (upd ident string-repr))
+  ;;
+  (string=? (sub updated) string-repr))
 
 (test-begin "URI scheme")
 (test-assert "Scheme character set not encoded"
@@ -185,7 +191,7 @@
              (reserved-clear-property sample-uri-ref uri-user update-uri-user
                                       char-set:uri-userinfo))
 
-(test-assert "Encode any other illegal character upadating non-relative user"
+(test-assert "Encode any other illegal character updating non-relative user"
              (reserved-escaped-property sample-uri uri-user update-uri-user
                                         (char-set-complement char-set:uri-userinfo)))
 
@@ -404,3 +410,4 @@
                                         (char-set-complement char-set:iri-fragment)))
 
 (test-end "implicit encoding in IRI fragment reg-name setters")
+

@@ -318,19 +318,20 @@
 (define all-hs-network-uri-cases
   (append hs-network-uri-nonrel-cases hs-network-uri-invertible-cases))
 
-(define run-misc
-  (match-lambda
-    [((list base ref expect))
-      (let ([base/iri (string->iri base)]
-            [ref/iri (string->iri ref)]
-            [expect/iri (string->iri expect)]
-            [label (format "<~a> ++ <~a> => <~a>"
-                           base
-                           ref
-                           expect)])
-        (test-assert label
-          (iri=? expect/iri
-                 (resolve-iri base/iri ref/iri))))]))
+(define (run-misc test-case)
+  (let ([base (car test-case)]
+        [ref (cadr test-case)]
+        [expect (caddr test-case)])
+    (let ([base/iri (string->iri base)]
+          [ref/iri (string->iri ref)]
+          [expect/iri (string->iri expect)]
+          [label (format "<~a> ++ <~a> => <~a>"
+                         base
+                         ref
+                         expect)])
+      (test-assert label
+        (iri=? expect/iri
+               (resolve-iri base/iri ref/iri))))))
 
 (test-begin "RFC 3987 relative reference resolution (miscellaneous test cases)")
 (for-each run-misc swap-cases)
@@ -391,31 +392,33 @@
 (for-each run-misc abnormal-cases)
 (test-end "RFC 3987 relative reference resolution (abnormal test cases)")
 
-(define run-relativize
-  (match-lambda
-    [((list base reference resolved))
-     (let* ([base-iri (string->iri base)]
-            [resolved-iri (string->iri resolved)]
-            [expected-ref (string->iri reference)]
-            [elicited-ref (relativize-iri base-iri resolved-iri)])
-       (test-assert
-        (format "~s > ~s    => ~s\n" base-iri resolved-iri expected-ref)
-        (iri=? elicited-ref expected-ref)))]))
+(define (run-relativize test-case)
+  (let ([base (car test-case)]
+        [reference (cadr test-case)]
+        [resolved (caddr test-case)])
+    (let* ([base-iri (string->iri base)]
+           [resolved-iri (string->iri resolved)]
+           [expected-ref (string->iri reference)]
+           [elicited-ref (relativize-iri base-iri resolved-iri)])
+      (test-assert
+       (format "~s > ~s    => ~s\n" base-iri resolved-iri expected-ref)
+       (iri=? elicited-ref expected-ref)))))
 
-(define run-relativize-inversion
-  (match-lambda
-    [((list base reference resolved))
-     (let* ([base-iri (string->iri base)]
-            [resolved-iri (string->iri resolved)]
-            [expected-ref (string->iri reference)])
-       (test-assert (format "relativize . resolve base(~s), resolved(~s), expected(~s)"
-                            base resolved-iri expected-ref)
-         (iri=? (relativize-iri base-iri (resolve-iri base-iri expected-ref))
-                expected-ref))
-       (test-assert (format "resolve . relativize base(~s), resolved(~s), expected(~s)"
-                            base resolved-iri expected-ref)
-         (iri=? (resolve-iri base-iri (relativize-iri base-iri resolved-iri))
-                resolved-iri)))]))
+(define (run-relativize-inversion test-case)
+  (let ([base (car test-case)]
+        [reference (cadr test-case)]
+        [resolved (caddr test-case)])
+    (let* ([base-iri (string->iri base)]
+           [resolved-iri (string->iri resolved)]
+           [expected-ref (string->iri reference)])
+      (test-assert (format "relativize . resolve base(~s), resolved(~s), expected(~s)"
+                           base resolved-iri expected-ref)
+                   (iri=? (relativize-iri base-iri (resolve-iri base-iri expected-ref))
+                          expected-ref))
+      (test-assert (format "resolve . relativize base(~s), resolved(~s), expected(~s)"
+                           base resolved-iri expected-ref)
+                   (iri=? (resolve-iri base-iri (relativize-iri base-iri resolved-iri))
+                          resolved-iri)))))
 
 (define chicken-uri-generic-cases
   `(;; Chicken uri-generic `reverse-extra-cases'
@@ -438,10 +441,10 @@
 #|
    Need to test these two tricky cases explicitly:
 |#
-(test-assert "extract-iri-reference <f:/a> ++ <f:.///g> => </g> (equivalent to <.//g>)"
+(test-assert "extract-iri-reference <f:/a> ++ <f:.///g> => <.//g>)"
   (iri=? (relativize-iri (string->iri "f:/a")
                          (string->iri "f:.///g"))
-         (string->iri "/g")))
+         (string->iri ".//g")))
 
 (test-assert "extract-iri-reference <f:/a/> ++ <f:.///g> => <..//g>)"
   (iri=? (relativize-iri (string->iri "f:/a/")

@@ -7,6 +7,18 @@
    with respect to setting authority components and path.
 |#
 
+(define-syntax test-authority
+  (syntax-rules ()
+    [(_ (user host port) expr)
+     (test-equal (list user host port)
+                 (call-with-values (lambda () expr)
+                   (lambda auth auth)))]
+    [(_ label (user host port) expr)
+     (test-equal label
+                 (list user host port)
+                 (call-with-values (lambda () expr)
+                   (lambda auth auth)))]))
+
 (test-begin "set URI user")
 #|
    User cases:
@@ -34,31 +46,25 @@
               (uri-user (update-uri-user sample-user-uri0 "persistent")))
       (not    (uri-user sample-user-uri0))))
 
-(test-assert "URI nil authority, update user to non-nil"
-  (match-values (uri-authority (update-uri-user sample-user-uri0 "user"))
-    [("user" #f #f) #t]
-    [(_ _ _)        #f]))
+(test-authority "URI nil authority, update user to non-nil"
+                ("user" #f #f)
+                (uri-authority (update-uri-user sample-user-uri0 "user")))
 
-(test-assert "URI nil authority, update user to nil"
-  (match-values (uri-authority (update-uri-user sample-user-uri1 #f))
-    [(#f #f #f) #t]
-    [(_ _ _)    #f]))
+(test-authority "URI nil authority, update user to nil"
+                (#f #f #f)
+                (uri-authority (update-uri-user sample-user-uri1 #f)))
 
-(test-assert "URI non-nil user, nil host/port, update user to nil"
-  (match-values (uri-authority (update-uri-user sample-user-uri2 #f))
-    [(#f #f #f) #t]
-    [(_ _ _)    #f]))
+(test-authority "URI non-nil user, nil host/port, update user to nil"
+                (#f #f #f)
+                (uri-authority (update-uri-user sample-user-uri2 #f)))
 
-(test-assert "URI non-nil user, non-nil host, nil port, update user to nil"
-  (match-values (uri-authority (update-uri-user sample-user-uri3 #f))
-    [(#f "example.org" #f) #t]
-    [(_ _ _)               #f]))
+(test-authority "URI non-nil user, non-nil host, nil port, update user to nil"
+                (#f "example.org" #f)
+                (uri-authority (update-uri-user sample-user-uri3 #f)))
 
-
-(test-assert "URI non-nil user, non-nil port, nil host, update user to nil"
-  (match-values (uri-authority (update-uri-user sample-user-uri4 #f))
-    [(#f #f 80) #t]
-    [(_ _ _)    #f]))
+(test-authority "URI non-nil user, non-nil port, nil host, update user to nil"
+                (#f #f 80)
+                (uri-authority (update-uri-user sample-user-uri4 #f)))
 
 (test-expect-fail 2)
 (test-assert (update-uri-user sample-user-uri5 #f))
@@ -81,31 +87,26 @@
               (iri-user (update-iri-user sample-user-iri0 "persistent")))
       (not    (iri-user sample-user-iri0))))
 
-(test-assert "IRI nil authority, update user to non-nil"
-  (match-values (iri-authority (update-iri-user sample-user-iri0 "user"))
-    [("user" #f #f) #t]
-    [(_ _ _)        #f]))
+(test-authority "IRI nil authority, update user to non-nil"
+                ("user" #f #f)
+                (iri-authority (update-iri-user sample-user-iri0 "user")))
 
-(test-assert "IRI nil authority, update user to nil"
-  (match-values (iri-authority (update-iri-user sample-user-iri1 #f))
-    [(#f #f #f) #t]
-    [(_ _ _)    #f]))
+(test-authority "IRI nil authority, update user to nil"
+                (#f #f #f)
+                (iri-authority (update-iri-user sample-user-iri1 #f)))
 
-(test-assert "IRI non-nil user, nil host/port, update user to nil"
-  (match-values (iri-authority (update-iri-user sample-user-iri2 #f))
-    [(#f #f #f) #t]
-    [(_ _ _)    #f]))
+(test-authority "IRI non-nil user, nil host/port, update user to nil"
+                (#f #f #f)
+                (iri-authority (update-iri-user sample-user-iri2 #f)))
 
-(test-assert "IRI non-nil user, non-nil host, nil port, update user to nil"
-  (match-values (iri-authority (update-iri-user sample-user-iri3 #f))
-    [(#f "example.org" #f) #t]
-    [(_ _ _)               #f]))
+(test-authority "IRI non-nil user, non-nil host, nil port, update user to nil"
+                (#f "example.org" #f)
+                (iri-authority (update-iri-user sample-user-iri3 #f)))
 
 
-(test-assert "IRI non-nil user, non-nil port, nil host, update user to nil"
-  (match-values (iri-authority (update-iri-user sample-user-iri4 #f))
-    [(#f #f 80) #t]
-    [(_ _ _)    #f]))
+(test-authority "IRI non-nil user, non-nil port, nil host, update user to nil"
+                (#f #f 80)
+                (iri-authority (update-iri-user sample-user-iri4 #f)))
 
 (test-expect-fail 2)
 (test-assert (update-iri-user sample-user-iri5 #f))
@@ -139,33 +140,28 @@
               (uri-host (update-uri-host sample-user-uri0 "persistent")))
       (not    (uri-host sample-user-uri0))))
 
-(test-assert "URI nil authority, update host to non-nil"
-  (match-values (uri-authority (update-uri-host sample-host-uri0 "example.org"))
-    [(#f "example.org" #f) #t]
-    [(_ _ _)               #f]))
+(test-authority "URI nil authority, update host to non-nil"
+                (#f "example.org" #f)
+                (uri-authority (update-uri-host sample-host-uri0 "example.org")))
 
-(test-assert "URI nil authority, update host to nil"
-  (match-values (uri-authority (update-uri-host sample-host-uri1 #f))
-    [(#f #f #f) #t]
-    [(_ _ _)    #f]))
+(test-authority "URI nil authority, update host to nil"
+                (#f #f #f)
+                (uri-authority (update-uri-host sample-host-uri1 #f)))
 
 
-(test-assert "URI non-nil host, nil user/port, update host to nil"
-  (match-values (uri-authority (update-uri-host sample-host-uri2 #f))
-    [(#f #f #f) #t]
-    [(_ _ _)    #f]))
+(test-authority "URI non-nil host, nil user/port, update host to nil"
+                (#f #f #f)
+                (uri-authority (update-uri-host sample-host-uri2 #f)))
 
 
-(test-assert "URI non-nil host, non-nil user, nil port, update host to nil"
-  (match-values (uri-authority (update-uri-host sample-host-uri3 #f))
-    [("user" #f #f) #t]
-    [(_ _ _)        #f]))
+(test-authority "URI non-nil host, non-nil user, nil port, update host to nil"
+                ("user" #f #f)
+                (uri-authority (update-uri-host sample-host-uri3 #f)))
 
 
-(test-assert "URI non-nil host, non-nil port, nil user, upadte host to nil"
-  (match-values (uri-authority (update-uri-host sample-host-uri4 #f))
-    [(#f #f 80) #t]
-    [(_ _ _)    #f]))
+(test-authority "URI non-nil host, non-nil port, nil user, upadte host to nil"
+                (#f #f 80)
+                (uri-authority (update-uri-host sample-host-uri4 #f)))
 
 (test-expect-fail 2)
 (test-assert (update-uri-host sample-host-uri5 #f))
@@ -188,33 +184,25 @@
               (iri-host (update-iri-host sample-user-iri0 "persistent")))
       (not    (iri-host sample-user-iri0))))
 
-(test-assert "IRI nil authority, update host to non-nil"
-  (match-values (iri-authority (update-iri-host sample-host-iri0 "example.org"))
-    [(#f "example.org" #f) #t]
-    [(_ _ _)               #f]))
+(test-authority "IRI nil authority, update host to non-nil"
+                (#f "example.org" #f)
+                (iri-authority (update-iri-host sample-host-iri0 "example.org")))
 
-(test-assert "IRI nil authority, update host to nil"
-  (match-values (iri-authority (update-iri-host sample-host-iri1 #f))
-    [(#f #f #f) #t]
-    [(_ _ _)    #f]))
+(test-authority "IRI nil authority, update host to nil"
+                (#f #f #f)
+                (iri-authority (update-iri-host sample-host-iri1 #f)))
 
+(test-authority "IRI non-nil host, nil user/port, update host to nil"
+                (#f #f #f)
+                (iri-authority (update-iri-host sample-host-iri2 #f)))
 
-(test-assert "IRI non-nil host, nil user/port, update host to nil"
-  (match-values (iri-authority (update-iri-host sample-host-iri2 #f))
-    [(#f #f #f) #t]
-    [(_ _ _)    #f]))
+(test-authority "IRI non-nil host, non-nil user, nil port, update host to nil"
+                ("user" #f #f)
+                (iri-authority (update-iri-host sample-host-iri3 #f)))
 
-
-(test-assert "IRI non-nil host, non-nil user, nil port, update host to nil"
-  (match-values (iri-authority (update-iri-host sample-host-iri3 #f))
-    [("user" #f #f) #t]
-    [(_ _ _)        #f]))
-
-
-(test-assert "IRI non-nil host, non-nil port, nil user, upadte host to nil"
-  (match-values (iri-authority (update-iri-host sample-host-iri4 #f))
-    [(#f #f 80) #t]
-    [(_ _ _)    #f]))
+(test-authority "IRI non-nil host, non-nil port, nil user, upadte host to nil"
+                (#f #f 80)
+                (iri-authority (update-iri-host sample-host-iri4 #f)))
 
 (test-expect-fail 2)
 (test-assert (update-iri-host sample-host-iri5 #f))
@@ -246,33 +234,25 @@
               (uri-port (update-uri-port sample-port-uri0 8080)))
       (not    (uri-port sample-port-uri0))))
 
+(test-authority "URI nil authority, update port to non-nil"
+                (#f #f 80)
+                (uri-authority (update-uri-port sample-port-uri0 80)))
 
-(test-assert "URI nil authority, update port to non-nil"
-  (match-values (uri-authority (update-uri-port sample-port-uri0 80))
-    [(#f #f 80) #t]
-    [(_ _ _)    #f]))
+(test-authority "URI nil authority, update port to nil. No effect."
+                (#f #f #f)
+                (uri-authority (update-uri-port sample-port-uri1 #f)))
 
+(test-authority "URI non-nil port, nil host/user, update port to nil"
+                (#f #f #f)
+                (uri-authority (update-uri-port sample-port-uri2 #f)))
 
-(test-assert "URI nil authority, update port to nil. No effect."
-  (match-values (uri-authority (update-uri-port sample-port-uri1 #f))
-    [(#f #f #f) #t]
-    [(_ _ _)    #f]))
+(test-authority "URI non-nil port, non-nil user, nil host, update port to nil"
+                ("user" #f #f)
+                (uri-authority (update-uri-port sample-port-uri3 #f)))
 
-
-(test-assert "URI non-nil port, nil host/user, update port to nil"
-  (match-values (uri-authority (update-uri-port sample-port-uri2 #f))
-    [(#f #f #f) #t]
-    [(_ _ _)    #f]))
-
-(test-assert "URI non-nil port, non-nil user, nil host, update port to nil"
-  (match-values (uri-authority (update-uri-port sample-port-uri3 #f))
-    [("user" #f #f) #t]
-    [(_ _ _)        #f]))
-
-(test-assert "URI non-nil port, nil user, non-nil host, update port to nil"
-  (match-values (uri-authority (update-uri-port sample-port-uri4 #f))
-    [(#f "example.org" #f) #t]
-    [(_ _ _)               #f]))
+(test-authority "URI non-nil port, nil user, non-nil host, update port to nil"
+                (#f "example.org" #f)
+                (uri-authority (update-uri-port sample-port-uri4 #f)))
 
 (test-expect-fail 2)
 (test-assert (update-uri-port sample-port-uri5 #f))
@@ -302,33 +282,25 @@
               (iri-port (update-iri-port sample-port-iri0 8080)))
       (not    (iri-port sample-port-iri0))))
 
+(test-authority "IRI nil authority, update port to non-nil"
+                (#f #f 80)
+                (iri-authority (update-iri-port sample-port-iri0 80)))
 
-(test-assert "IRI nil authority, update port to non-nil"
-  (match-values (iri-authority (update-iri-port sample-port-iri0 80))
-    [(#f #f 80) #t]
-    [(_ _ _)    #f]))
+(test-authority "IRI nil authority, update port to nil. No effect."
+                (#f #f #f)
+                (iri-authority (update-iri-port sample-port-iri1 #f)))
 
+(test-authority "IRI non-nil port, nil host/user, update port to nil"
+                (#f #f #f)
+                (iri-authority (update-iri-port sample-port-iri2 #f)))
 
-(test-assert "IRI nil authority, update port to nil. No effect."
-  (match-values (iri-authority (update-iri-port sample-port-iri1 #f))
-    [(#f #f #f) #t]
-    [(_ _ _)    #f]))
+(test-authority "IRI non-nil port, non-nil user, nil host, update port to nil"
+                ("user" #f #f)
+                (iri-authority (update-iri-port sample-port-iri3 #f)))
 
-
-(test-assert "IRI non-nil port, nil host/user, update port to nil"
-  (match-values (iri-authority (update-iri-port sample-port-iri2 #f))
-    [(#f #f #f) #t]
-    [(_ _ _)    #f]))
-
-(test-assert "IRI non-nil port, non-nil user, nil host, update port to nil"
-  (match-values (iri-authority (update-iri-port sample-port-iri3 #f))
-    [("user" #f #f) #t]
-    [(_ _ _)        #f]))
-
-(test-assert "IRI non-nil port, nil user, non-nil host, update port to nil"
-  (match-values (iri-authority (update-iri-port sample-port-iri4 #f))
-    [(#f "example.org" #f) #t]
-    [(_ _ _)               #f]))
+(test-authority "IRI non-nil port, nil user, non-nil host, update port to nil"
+                (#f "example.org" #f)
+                (iri-authority (update-iri-port sample-port-iri4 #f)))
 
 (test-expect-fail 2)
 (test-assert (update-iri-port sample-port-iri5 #f))
