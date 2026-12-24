@@ -230,14 +230,13 @@ SPDX-License-Identifier: MIT
 <ol>
   <li>If the scheme components differ, then the non-base argument is copied.</li>
   <li>If the authority components differ, then a relative reference is returned based on the non-base argument&rsquo;s components.</li>
-  <li>If the path components differ, then the two paths (as far as possible <a href="#path-normalization">normalizing dotted segments</a>) are compared in order to find a path relative to the base argument&rsquo;s path.</li>
-  <li>A relative reference is returned, using this relative path, all three authority components unset (set to <code>#f</code>), and with query and fragment of the non-base argument.</li>
+  <li>If the path components differ, then the two paths (as far as possible <a href="#path-normalization">normalizing dotted segments</a>) are compared in order to find a path relative to the base argument&rsquo;s path. A relative reference is returned, using this relative path, all three authority components unset (set to <code>#f</code>), and with query and fragment of the non-base argument.</li>
   <li>If the query components differ, then a relative reference is returned with all three authority components unset, the empty path, and with the query and fragment of the non-base argument.</li>
   <li>Exhausting the above cases implies that the path components are equal, and that <a href="#rfc3987-path-abempty?"><code>rfc3987-path-abempty?</code></a> holds against the path. A relative reference is returned in which the authority components are unset, query is unset, and with the following path:
     <ol>
       <li>If there are no segments (single slash), use the common path as is.</li>
-      <li>If its final segment is empty, then use an absolute path with one segment, a single dot (&lsquo;<code>.</code>&rsquo;).</li>
-      <li>If its final segment is non-empty, then use an absolute path with that final segment.</li>
+      <li>If its final segment is empty, then use a relative path with one segment, a single dot (&lsquo;<code>.</code>&rsquo;).</li>
+      <li>If its final segment is non-empty, then use an relative path with that final segment.</li>
     </ol>
   </li>
 </ol>
@@ -247,11 +246,11 @@ SPDX-License-Identifier: MIT
   <li>If the base path is empty, then copy the non-base path.</li>
   <li>If the non-base path is empty, return an empty relative path.</li>
   <li>Partition both path arguments into a sequence of non-final segments, and the final segment.</li>
-  <li>Compare the two sequences of non-final segments to find the number of leading identical segments. Let that be <i>k</i>.</li>
+  <li>Compare the two sequences of non-final segments to find the number of <i>leading, identical</i> segments. Let that be <i>k</i>.</li>
   <li>Replace the first <i>k</i> segments in the non-base initial segment sequence with <i>k</i> &lsquo;<code>..</code>&rsquo; segments. This sequence is our candidate relativized path segments.</li>
   <li>This candidate sequence of relativized segments may be empty, and if so:
     <ol>
-      <li>If the final segment of the original two paths was equal, then return the an empty sequence of segments.</li>
+      <li>If the final segment of the original two paths was equal, then return an empty sequence of segments.</li>
       <li>If the final segment was empty, return a sequence with one segment, a single dot (&lsquo;<code>.</code>&rsquo;)</li>
       <li>Otherwise, return a sequence with one segment, the final segment of the non-base path.</li>
     </ol>
@@ -295,7 +294,7 @@ SPDX-License-Identifier: MIT
            ((not (char-set? escape-these))
             (assertion-violation 'encode-string "not a character set" escape-these))
            (else
-            ...)))))
+            &hellip;)))))
 </pre>
 <p>An R<sup>7</sup>RS Small implementation might implement it instead as follows:</p>
 <pre>
@@ -309,7 +308,7 @@ SPDX-License-Identifier: MIT
            ((not (char-set? escape-these))
             (error "not a character set" escape-these))
            (else
-            ...)))))
+            &hellip;)))))
 </pre>
 
 <h2 id="argument-restrictions">Argument restrictions and convention</h2>
@@ -1144,7 +1143,7 @@ example-IRI &rarr; &lt;http://example.org:80/ex#IRI&gt;
   <span class="category"><code>(srfi :275 path)</code><br>procedure</span>
   <code class="signature">(<a href="#rfc3987-path-absolute?" id="rfc3987-path-absolute?">rfc3987-path-absolute?</a> <var>obj</var>)</code><br>
 </div>
-<p>Returns <code>#t</code> providing the first segment of <var>obj</var> is non-empty (i.e. the path does not start with <code>//</code>). Unlike <code>rfc3987-path-abempty?</code>, this procedure does <i>not</i> hold true for empty paths. Returns <code>#f</code> otherwise.</p>
+<p>Returns <code>#t</code> providing the first segment of <var>obj</var> is non-empty (i.e. the path does not start with <code>//</code>). Unlike <code>rfc3987-path-abempty?</code>, this procedure does <i>not</i> hold true for empty paths, but it does hold true for absolute paths with no segments at all. Returns <code>#f</code> otherwise.</p>
 
 <p>Examples for the above predicates:</p>
 <pre>
@@ -1165,7 +1164,7 @@ example-IRI &rarr; &lt;http://example.org:80/ex#IRI&gt;
 (map empty-path? all)         &rarr; (#f #f   #f #f   #t #f)
 
 (map rfc3987-path-abempty? all)   &rarr; (#t #t   #f #f   #t #t) ; empty path is also rfc3987-path-abempty?
-(map rfc3987-path-absolute? all)  &rarr; (#f #t   #f #f   #f #f) ; zero segments is not rfc3987-path-absolute?
+(map rfc3987-path-absolute? all)  &rarr; (#f #t   #f #f   #f #t) ; zero segments is also rfc3987-path-absolute?
 (map rfc3987-path-rootless? all)  &rarr; (#f #f   #t #t   #f #f) ; empty path is not rfc3987-path-rootless?
 (map rfc3987-path-noscheme? all)  &rarr; (#f #f   #f #t   #f #f)
 </pre>
@@ -1350,7 +1349,7 @@ example-IRI &rarr; &lt;http://example.org:80/ex#IRI&gt;
 <div class="feature">
   <span class="category"><code>(srfi :275 path)</code><br>procedure</span>
   <code class="signature">(<a href="#build-path" id="build-path">build-path</a>)</code><br>
-  <code class="signature">(<a href="#build-path-2" id="build-path-2">build-path</a> <var>base</var> <var>string1</var> ...)</code><br>
+  <code class="signature">(<a href="#build-path-2" id="build-path-2">build-path</a> <var>base</var> <var>string1</var> &hellip;)</code><br>
 </div>
 <p>Variadic procedure to build a path from a base path and any number of additional string segments. If no arguments are given, then the empty path is returned. This procedure corresponds to the <a href="https://docs.racket-lang.org/reference/Manipulating_Paths.html#%28def._%28%28quote._~23~25kernel%29._build-path%29%29">similarly-named Racket procedure</a>.</p>
 <p>If <var>base</var> is a string, then the procedure behaves like <a href="#list-%3Erelative-path"><code>list->relative-path</code></a>. If <var>base</var> is a path, then the procedure concatenates the base path with a relative path corresponding to the remaining segments. This is accomplished using the <a href="https://www.rfc-editor.org/info/rfc3986/#section-5.2.3"><code>merge-paths</code> procedure described in RFC 3986 section 5.3.2</a>. The slash character is always escaped within segments.</p>
@@ -1909,10 +1908,10 @@ example-IRI &rarr; &lt;http://example.org:80/ex#IRI&gt;
 <h3 id="test-relativization">Relativization with respect to base</h3>
 <p>The <a href="#relativize-iri"><code>relativize-iri</code></a> and <a href="#relativize-uri"><code>relativize-uri</code></a> procedures are effectively the inverse of <a href="#resolve-iri"><code>resolve-iri</code></a> and <a href="#resolve-uri"><code>resolve-uri</code></a>. However, not all of the test cases described above succeed verbatim, as e.g. the references may include dotted segments which would be normalized during the relative reference resolution process. Of the test cases described above, we specifically require that the <a href="#uriswap-cases">test cases derived from the Python SWAP</a> project as all of these test cases are invertible exactly.</p>
 <p>Recall that test data above are formatted as a base URI or IRI, a relative reference, and an expected result of reference resolution. A test of relativization succeeds if given the base IRI or URI and the expected result of resolution, the relative reference is produced. As for the reference resolution cases, the test cases are expected to succeed verbatim for both IRIs and URIs, but only a &ldquo;base IRI&rdquo; is described for brevity.</p>
-<p>The following inversion must hold, but note that we elicit relative reference <code>&lt;/g&gt;</code>, which is only the same as previous reference <code>&lt;.//g&gt;</code> after calling <a href="#remove-dot-segments">remove-dot-segments</a>.</p>
+<p>The following inversion must hold:</p>
 <dl class="test-cases">
   <dt>Base IRI: <code>&lt;f:/a&gt;</code></dt>
-  <dd><code>&lt;f:.///g&gt;</code> &rarr; <code>&lt;/g&gt; </code></dd>
+  <dd><code>&lt;f:.///g&gt;</code> &rarr; <code>&lt;.//g&gt; </code></dd>
   <dt>Base IRI: <code>&lt;f:/a/&gt;</code></dt>
   <dd><code>&lt;f:.///g&gt;</code> &rarr; <code>&lt;..//g&gt;</code></dd>
 </dl>
