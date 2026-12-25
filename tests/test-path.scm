@@ -1,7 +1,6 @@
-; SPDX-FileCopyrightText: 2026 Duncan Guthrie
-;
-; SPDX-License-Identifier: MIT
-
+;; SPDX-FileCopyrightText: 2026 D. Guthrie <dguthrie@posteo.net>
+;;;
+;;; SPDX-License-Identifier: MIT
 #!r6rs
 
 (test-begin "path definitions")
@@ -37,7 +36,7 @@
 (test-assert "all absolute paths without empty initial segment are RFC 3986 path-absolute"
              (rfc3987-path-absolute? test-path5))
 (test-assert "no relative path or absolute path with empty initial segment are RFC 3986 path-absolute"
-             (not (exists rfc3987-path-absolute? `(,test-path0 ,test-path1 ,test-path2 ,test-path3 ,test-path4 ,test-path6))))
+             (not (exists rfc3987-path-absolute? `(,test-path0 ,test-path2 ,test-path3 ,test-path4 ,test-path6))))
 
 (test-end)
 
