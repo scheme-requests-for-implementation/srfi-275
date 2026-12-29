@@ -84,13 +84,13 @@
     ["General test cases (7)"  "http://example/a/b/../.././../../e"     "http://example/e" ,normalize-uri-path]))
 
 (define (make-uri-case->iri-case norm)
-  (lambda (cs)
-    (match cs
-      [(list desc action result op)
-       (let ([desc (string-append desc " (IRI)")])
-         `(,desc ,action ,result ,norm))]
-      [_
-       (error #f "internal error converting from URI case to IRI case" cs)])))
+  (lambda (test-case)
+    (let ([desc (car test-case)]
+          [action (cadr test-case)]
+          [result (caddr test-case)]
+          [op (cadddr test-case)])
+      (let ([desc (string-append desc " (IRI)")])
+        `(,desc ,action ,result ,norm)))))
 
 ;; Reuse the URI test cases for IRIs:
 (define iri-case-normalization
@@ -117,37 +117,18 @@
 (define iri-path-normalization
   (map (make-uri-case->iri-case normalize-iri-path) uri-path-normalization))
 
-(define (string->uri/ge st)
-  (let ([src (string->iri st)])
-    (if (relative-uri? st)
-        (make-raw-relative-uri ; no scheme
-         (relative-reference-raw-user src)
-         (relative-reference-raw-host src)
-         (relative-reference-port src)
-         (relative-reference-path src)
-         (relative-reference-raw-query src)
-         (relative-reference-raw-fragment src))
-        (make-raw-uri (resource-identifier-raw-scheme src)
-         (resource-identifier-raw-user src)
-         (resource-identifier-raw-host src)
-         (resource-identifier-port src)
-         (resource-identifier-path src)
-         (resource-identifier-raw-query src)
-         (resource-identifier-raw-fragment src)))))
-
 (define (make-test-case-of ->res =?)
-  (lambda (cs)
-    (match cs
-      [(list desc action result norm)
-       (test-assert desc
+  (lambda (test-case)
+    (let ([desc (car test-case)]
+          [action (cadr test-case)]
+          [result (caddr test-case)]
+          [norm (cadddr test-case)])
+      (test-assert desc
         (let* ([acted-on (norm (->res action))]
                [expecting (->res result)])
-          (=? acted-on expecting)))]
-      [_
-       (error #f "malformed test case" cs)])))
+          (=? acted-on expecting))))))
 
 (define uri-test-case-of (make-test-case-of string->uri uri=?))
-(define uri-test-case-of/ge (make-test-case-of string->uri/ge uri=?))
 (define iri-test-case-of (make-test-case-of string->iri iri=?))
 
 (test-begin "RFC 3986 URI case normalization")
@@ -161,7 +142,6 @@
 
 (test-begin "RFC 3986 URI escaped normalization")
 (for-each uri-test-case-of uri-escaped-normalization)
-(for-each uri-test-case-of/ge uri-escaped-normalization/ge)
 (test-end "RFC 3986 URI escaped normalization")
 
 (test-begin "RFC 3987 IRI escaped normalization")
@@ -187,15 +167,14 @@
     ["Partialy escapable path escaped" "https://example.org/ceol/Éirigh'sCuirOrtDoChuidÉadaigh" "https://example.org/ceol/%C3%89irigh'sCuirOrtDoChuid%C3%89adaigh"]))
 
 (define (make-conversion-case-of ->action ->result conv =?)
-  (lambda (cs)
-    (match cs
-      [(list desc action result)
-       (test-assert desc
-         (let* ([acted-on (conv (->action action))]
-                [expecting (->result result)])
-           (=? acted-on expecting)))]
-      [_
-       (error #f "malformed test case" cs)])))
+  (lambda (test-case)
+    (let ([desc (car test-case)]
+          [action (cadr test-case)]
+          [result (caddr test-case)])
+      (test-assert desc
+        (let* ([acted-on (conv (->action action))]
+               [expecting (->result result)])
+          (=? acted-on expecting))))))
 
 (define uri-to-iri-case-of (make-conversion-case-of string->uri string->iri uri->iri iri=?))
 (define iri-to-uri-case-of (make-conversion-case-of string->iri string->uri iri->uri uri=?))

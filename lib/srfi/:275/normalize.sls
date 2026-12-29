@@ -20,4 +20,4 @@
           ;; conversion and equivalence
           uri->iri
           iri->uri)
-  (import (srfi :275 internal normalize)))
+  (import (srfi :275)))
