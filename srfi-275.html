@@ -29,6 +29,12 @@ SPDX-License-Identifier: MIT
   <li>Draft #7 published: 2026-09-27</li>
   <li>Draft #8 published: 2026-10-06</li>
   <li>Finalized: 2026-10-15</li>
+  <li>Revised to fix errata:
+    <ul>
+      <li>2026-12-28 (Fix an error <a href="#erratum-1a">in
+      relativization</a>.  Clarify <a href="#erratum-1b">description
+      of <code>rfc3987-path-absolute?</code></a>
+      and <a href="#erratum-1c">this inversion</a>.)</li></ul></li>
 </ul>
 
 <h2 id="abstract">Abstract</h2>
@@ -232,7 +238,7 @@ SPDX-License-Identifier: MIT
   <li>If the authority components differ, then a relative reference is returned based on the non-base argument&rsquo;s components.</li>
   <li>If the path components differ, then the two paths (as far as possible <a href="#path-normalization">normalizing dotted segments</a>) are compared in order to find a path relative to the base argument&rsquo;s path. A relative reference is returned, using this relative path, all three authority components unset (set to <code>#f</code>), and with query and fragment of the non-base argument.</li>
   <li>If the query components differ, then a relative reference is returned with all three authority components unset, the empty path, and with the query and fragment of the non-base argument.</li>
-  <li>Exhausting the above cases implies that the path components are equal, and that <a href="#rfc3987-path-abempty?"><code>rfc3987-path-abempty?</code></a> holds against the path. A relative reference is returned in which the authority components are unset, query is unset, and with the following path:
+  <li id="erratum-1a">Exhausting the above cases implies that the path components are equal, and that <a href="#rfc3987-path-abempty?"><code>rfc3987-path-abempty?</code></a> holds against the path. A relative reference is returned in which the authority components are unset, query is unset, and with the following path:
     <ol>
       <li>If there are no segments (single slash), use the common path as is.</li>
       <li>If its final segment is empty, then use a relative path with one segment, a single dot (&lsquo;<code>.</code>&rsquo;).</li>
@@ -1143,7 +1149,7 @@ example-IRI &rarr; &lt;http://example.org:80/ex#IRI&gt;
   <span class="category"><code>(srfi :275 path)</code><br>procedure</span>
   <code class="signature">(<a href="#rfc3987-path-absolute?" id="rfc3987-path-absolute?">rfc3987-path-absolute?</a> <var>obj</var>)</code><br>
 </div>
-<p>Returns <code>#t</code> providing the first segment of <var>obj</var> is non-empty (i.e. the path does not start with <code>//</code>). Unlike <code>rfc3987-path-abempty?</code>, this procedure does <i>not</i> hold true for empty paths, but it does hold true for absolute paths with no segments at all. Returns <code>#f</code> otherwise.</p>
+<p id="erratum-1b">Returns <code>#t</code> providing the first segment of <var>obj</var> is non-empty (i.e. the path does not start with <code>//</code>). Unlike <code>rfc3987-path-abempty?</code>, this procedure does <i>not</i> hold true for empty paths, but it does hold true for absolute paths with no segments at all. Returns <code>#f</code> otherwise.</p>
 
 <p>Examples for the above predicates:</p>
 <pre>
@@ -1908,7 +1914,7 @@ example-IRI &rarr; &lt;http://example.org:80/ex#IRI&gt;
 <h3 id="test-relativization">Relativization with respect to base</h3>
 <p>The <a href="#relativize-iri"><code>relativize-iri</code></a> and <a href="#relativize-uri"><code>relativize-uri</code></a> procedures are effectively the inverse of <a href="#resolve-iri"><code>resolve-iri</code></a> and <a href="#resolve-uri"><code>resolve-uri</code></a>. However, not all of the test cases described above succeed verbatim, as e.g. the references may include dotted segments which would be normalized during the relative reference resolution process. Of the test cases described above, we specifically require that the <a href="#uriswap-cases">test cases derived from the Python SWAP</a> project as all of these test cases are invertible exactly.</p>
 <p>Recall that test data above are formatted as a base URI or IRI, a relative reference, and an expected result of reference resolution. A test of relativization succeeds if given the base IRI or URI and the expected result of resolution, the relative reference is produced. As for the reference resolution cases, the test cases are expected to succeed verbatim for both IRIs and URIs, but only a &ldquo;base IRI&rdquo; is described for brevity.</p>
-<p>The following inversion must hold:</p>
+<p id="erratum-1c">The following inversion must hold:</p>
 <dl class="test-cases">
   <dt>Base IRI: <code>&lt;f:/a&gt;</code></dt>
   <dd><code>&lt;f:.///g&gt;</code> &rarr; <code>&lt;.//g&gt; </code></dd>
